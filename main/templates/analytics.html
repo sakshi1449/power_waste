@@ -1,0 +1,437 @@
+{% extends "base.html" %}
+{% block title %}Analytics - Power Waste Tracker{% endblock %}
+
+{% block content %}
+<!-- Analytics Header -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="mb-1">
+                    <i class="fas fa-chart-line text-primary me-2"></i>
+                    Analytics Dashboard
+                </h2>
+                <p class="text-muted mb-0">Deep insights into your energy consumption patterns</p>
+            </div>
+            <div class="d-flex gap-2">
+                <button class="btn btn-outline-primary" onclick="exportAnalytics()">
+                    <i class="fas fa-download me-1"></i>Export Data
+                </button>
+                <button class="btn btn-primary" onclick="refreshAnalytics()">
+                    <i class="fas fa-sync-alt me-1"></i>Refresh
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Analytics Filters -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-3">
+                        <label class="form-label">Time Period</label>
+                        <select class="form-select" id="timePeriod">
+                            <option value="7">Last 7 days</option>
+                            <option value="30" selected>Last 30 days</option>
+                            <option value="90">Last 90 days</option>
+                            <option value="365">Last year</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Device Type</label>
+                        <select class="form-select" id="deviceFilter">
+                            <option value="">All Devices</option>
+                            <option value="Air Conditioner">Air Conditioner</option>
+                            <option value="Refrigerator">Refrigerator</option>
+                            <option value="Lighting">Lighting</option>
+                            <option value="Electronics">Electronics</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Location</label>
+                        <select class="form-select" id="locationFilter">
+                            <option value="">All Locations</option>
+                            <option value="Living Room">Living Room</option>
+                            <option value="Kitchen">Kitchen</option>
+                            <option value="Bedroom">Bedroom</option>
+                            <option value="Office">Office</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button class="btn btn-primary w-100" onclick="applyFilters()">
+                            <i class="fas fa-filter me-1"></i>Apply Filters
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Key Metrics -->
+<div class="row mb-4">
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card border-0 shadow-sm bg-gradient-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title text-white-50">Total Consumption</h6>
+                        <h4 class="mb-0 counter" data-target="1250">0</h4>
+                        <small class="text-white-50">kWh</small>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-bolt fa-2x text-warning"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card border-0 shadow-sm bg-gradient-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title text-white-50">Average Daily</h6>
+                        <h4 class="mb-0 counter" data-target="42">0</h4>
+                        <small class="text-white-50">kWh/day</small>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-chart-line fa-2x text-warning"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card border-0 shadow-sm bg-gradient-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title text-white-50">Peak Usage</h6>
+                        <h4 class="mb-0 counter" data-target="85">0</h4>
+                        <small class="text-white-50">kWh</small>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-arrow-up fa-2x text-warning"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card border-0 shadow-sm bg-gradient-warning text-dark">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title text-dark-50">Efficiency Score</h6>
+                        <h4 class="mb-0 counter" data-target="87">0</h4>
+                        <small class="text-dark-50">%</small>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-star fa-2x text-success"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Section -->
+<div class="row mb-4">
+    <div class="col-lg-8 mb-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-area text-primary me-2"></i>
+                    Consumption Trend
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="consumptionChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4 mb-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-pie text-success me-2"></i>
+                    Device Breakdown
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="deviceChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Analytics -->
+<div class="row mb-4">
+    <div class="col-lg-6 mb-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-bar text-info me-2"></i>
+                    Waste Detection Analysis
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="wasteChart" height="150"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6 mb-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0">
+                <h5 class="mb-0">
+                    <i class="fas fa-map-marker-alt text-warning me-2"></i>
+                    Location Analysis
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6 mb-3">
+                        <div class="text-center">
+                            <h6 class="text-primary">Living Room</h6>
+                            <h4 class="text-primary">35%</h4>
+                            <small class="text-muted">437 kWh</small>
+                        </div>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <div class="text-center">
+                            <h6 class="text-success">Kitchen</h6>
+                            <h4 class="text-success">28%</h4>
+                            <small class="text-muted">350 kWh</small>
+                        </div>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <div class="text-center">
+                            <h6 class="text-info">Bedroom</h6>
+                            <h4 class="text-info">22%</h4>
+                            <small class="text-muted">275 kWh</small>
+                        </div>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <div class="text-center">
+                            <h6 class="text-warning">Office</h6>
+                            <h4 class="text-warning">15%</h4>
+                            <small class="text-muted">188 kWh</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Insights and Recommendations -->
+<div class="row">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0">
+                <h5 class="mb-0">
+                    <i class="fas fa-lightbulb text-warning me-2"></i>
+                    AI-Powered Insights & Recommendations
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <div class="alert alert-success">
+                            <h6 class="alert-heading">
+                                <i class="fas fa-check-circle me-2"></i>Great Job!
+                            </h6>
+                            <p class="mb-0">Your energy efficiency has improved by 15% compared to last month.</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="alert alert-warning">
+                            <h6 class="alert-heading">
+                                <i class="fas fa-exclamation-triangle me-2"></i>Optimization Opportunity
+                            </h6>
+                            <p class="mb-0">Consider upgrading your air conditioner - it's consuming 40% more energy than similar models.</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="alert alert-info">
+                            <h6 class="alert-heading">
+                                <i class="fas fa-info-circle me-2"></i>Smart Tip
+                            </h6>
+                            <p class="mb-0">Your peak usage is between 6-8 PM. Consider shifting some activities to off-peak hours.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <div class="alert alert-primary">
+                            <h6 class="alert-heading">
+                                <i class="fas fa-leaf me-2"></i>Environmental Impact
+                            </h6>
+                            <p class="mb-0">You've saved 125 kg of CO₂ this month, equivalent to planting 3 trees!</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="alert alert-secondary">
+                            <h6 class="alert-heading">
+                                <i class="fas fa-dollar-sign me-2"></i>Cost Savings
+                            </h6>
+                            <p class="mb-0">Your energy-saving efforts have saved you ₹45 this month.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.bg-gradient-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.bg-gradient-success {
+    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+}
+
+.bg-gradient-info {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.bg-gradient-warning {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+}
+
+.card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.1) !important;
+}
+
+.counter {
+    font-weight: 700;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Analytics functions
+function applyFilters() {
+    const timePeriod = document.getElementById('timePeriod').value;
+    const deviceFilter = document.getElementById('deviceFilter').value;
+    const locationFilter = document.getElementById('locationFilter').value;
+    
+    // Show loading state
+    showLoading();
+    
+    // Simulate API call
+    setTimeout(() => {
+        refreshAnalytics();
+        hideLoading();
+    }, 1000);
+}
+
+function refreshAnalytics() {
+    // Refresh all charts
+    refreshCharts();
+    
+    // Animate counters
+    animateCounters();
+    
+    // Show success message
+    showNotification('Analytics Refreshed', 'Your analytics data has been updated successfully.');
+}
+
+function exportAnalytics() {
+    // Create CSV data
+    const csvData = generateCSVData();
+    
+    // Download CSV
+    downloadCSV(csvData, 'analytics-data.csv');
+    
+    showNotification('Export Complete', 'Your analytics data has been exported successfully.');
+}
+
+function generateCSVData() {
+    // Generate sample CSV data
+    const headers = ['Date', 'Consumption (kWh)', 'Cost ($)', 'Device Type', 'Location'];
+    const data = [
+        ['2025-01-01', '45.2', '5.42', 'Air Conditioner', 'Living Room'],
+        ['2025-01-02', '38.7', '4.64', 'Refrigerator', 'Kitchen'],
+        ['2025-01-03', '52.1', '6.25', 'Lighting', 'Bedroom'],
+        // Add more sample data...
+    ];
+    
+    return [headers, ...data].map(row => row.join(',')).join('\n');
+}
+
+function downloadCSV(csvData, filename) {
+    const blob = new Blob([csvData], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    window.URL.revokeObjectURL(url);
+}
+
+function showLoading() {
+    const cards = document.querySelectorAll('.card');
+    cards.forEach(card => {
+        card.classList.add('loading');
+    });
+}
+
+function hideLoading() {
+    const cards = document.querySelectorAll('.card');
+    cards.forEach(card => {
+        card.classList.remove('loading');
+    });
+}
+
+function showNotification(title, message) {
+    // Create notification element
+    const notification = document.createElement('div');
+    notification.className = 'alert alert-success alert-dismissible fade show position-fixed';
+    notification.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+    notification.innerHTML = `
+        <strong>${title}</strong><br>
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(notification);
+    
+    // Auto remove after 5 seconds
+    setTimeout(() => {
+        if (notification.parentNode) {
+            notification.parentNode.removeChild(notification);
+        }
+    }, 5000);
+}
+
+// Initialize analytics on page load
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize charts
+    initializeCharts();
+    
+    // Animate counters
+    animateCounters();
+    
+    // Setup filter change handlers
+    document.getElementById('timePeriod').addEventListener('change', applyFilters);
+    document.getElementById('deviceFilter').addEventListener('change', applyFilters);
+    document.getElementById('locationFilter').addEventListener('change', applyFilters);
+});
+</script>
+{% endblock %}

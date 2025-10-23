@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Waste Detection{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+  <div class="col-12 d-flex justify-content-between align-items-center">
+    <h2 class="mb-0"><i class="fas fa-exclamation-triangle text-warning me-2"></i>Waste Detection</h2>
+  </div>
+  <p class="text-muted">Review detected anomalies and potential energy waste.</p>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="card-body">
+    {% if page_obj and page_obj.object_list %}
+      <div class="row">
+        {% for d in page_obj %}
+          <div class="col-md-6 mb-3">
+            <div class="alert alert-{% if d.severity == 'critical' %}danger{% elif d.severity == 'high' %}warning{% else %}info{% endif %} mb-0">
+              <div class="d-flex justify-content-between align-items-start">
+                <div>
+                  <h6 class="alert-heading mb-1">{{ d.waste_type }}</h6>
+                  <p class="mb-1">{{ d.consumption.device_type|default:"General" }} – {{ d.waste_amount|floatformat:2 }} kWh</p>
+                  <small class="text-muted">{{ d.detected_at|date:"M d, Y H:i" }}</small>
+                </div>
+                <span class="badge bg-{% if d.severity == 'critical' %}danger{% elif d.severity == 'high' %}warning{% else %}info{% endif %}">{{ d.get_severity_display }}</span>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <nav aria-label="Waste pagination">
+        <ul class="pagination justify-content-center">
+          {% if page_obj.has_previous %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">Previous</span></li>
+          {% endif %}
+          <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+          {% if page_obj.has_next %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">Next</span></li>
+          {% endif %}
+        </ul>
+      </nav>
+    {% else %}
+      <div class="text-center text-muted py-4">
+        <i class="fas fa-check-circle fa-2x mb-2"></i>
+        <div>No waste alerts yet. Great job!</div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+

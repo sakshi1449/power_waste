@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <title>{% block title %}Power Waste Tracker - Smart Energy Management{% endblock %}</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Track your power consumption, detect waste patterns, and save energy with our smart analytics platform">
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom CSS -->
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-gradient-primary sticky-top shadow-lg">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="{% url 'home' %}">
+                <i class="fas fa-bolt text-warning me-2"></i>
+                Power Waste Tracker
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'home' %}">
+                            <i class="fas fa-home me-1"></i>Home
+                        </a>
+                    </li>
+                    {% if user.is_authenticated %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'dashboard' %}">
+                            <i class="fas fa-tachometer-alt me-1"></i>Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-chart-line me-1"></i>Analytics
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="{% url 'analytics' %}">Overview</a></li>
+                            <li><a class="dropdown-item" href="{% url 'waste_detection' %}">Waste Detection</a></li>
+                            <li><a class="dropdown-item" href="{% url 'reports' %}">Reports</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-database me-1"></i>Data
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="{% url 'add_consumption' %}">Add Entry</a></li>
+                            <li><a class="dropdown-item" href="{% url 'upload_csv' %}">Upload CSV</a></li>
+                            <li><a class="dropdown-item" href="{% url 'consumption_list' %}">View All</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-trophy me-1"></i>Goals & Challenges
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="{% url 'goals' %}">Energy Goals</a></li>
+                            <li><a class="dropdown-item" href="{% url 'challenges' %}">Eco Challenges</a></li>
+                            <li><a class="dropdown-item" href="{% url 'achievements' %}">Achievements</a></li>
+                        </ul>
+                    </li>
+                    {% endif %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'tips' %}">
+                            <i class="fas fa-lightbulb me-1"></i>Tips
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'stats' %}">
+                            <i class="fas fa-chart-bar me-1"></i>Statistics
+                        </a>
+                    </li>
+                </ul>
+                
+                <ul class="navbar-nav align-items-center">
+                    <li class="nav-item me-2">
+                        <button id="themeToggle" class="btn btn-sm btn-outline-light" title="Toggle dark mode">
+                            <i class="fas fa-moon"></i>
+                        </button>
+                    </li>
+                    {% if user.is_authenticated %}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user-circle me-1"></i>{{ user.username }}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="#"><i class="fas fa-user me-2"></i>Profile</a></li>
+                            <li><a class="dropdown-item" href="#"><i class="fas fa-cog me-2"></i>Settings</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{% url 'logout' %}"><i class="fas fa-sign-out-alt me-2"></i>Logout</a></li>
+                        </ul>
+                    </li>
+                    {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'register' %}">
+                            <i class="fas fa-user-plus me-1"></i>Register
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'login' %}">
+                            <i class="fas fa-sign-in-alt me-1"></i>Login
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Messages -->
+    {% if messages %}
+    <div class="container mt-3">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Main Content -->
+    <main class="{% block main_class %}container mt-4{% endblock %}">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Floating AI Chat Widget -->
+    <div id="aiChatWidget" class="ai-chat-widget">
+        <div class="ai-chat-header">
+            <div class="d-flex align-items-center gap-2">
+                <span class="avatar bg-light text-dark rounded-circle d-inline-flex justify-content-center align-items-center" style="width:28px;height:28px;"><i class="fas fa-robot"></i></span>
+                <span>Energy Assistant</span>
+            </div>
+            <div class="d-flex gap-2">
+                <button id="aiChatMin" class="btn btn-sm btn-light" title="Minimize">_</button>
+                <button id="aiChatClose" class="btn btn-sm btn-light" title="Close">×</button>
+            </div>
+        </div>
+        <div id="aiChatBody" class="ai-chat-body">
+            <div id="aiChatMessages" class="ai-chat-messages"></div>
+            <div class="ai-chat-suggestions px-3 pb-2">
+                <div class="d-flex flex-wrap gap-2">
+                    <button class="btn btn-sm btn-outline-secondary ai-suggest" data-text="Why is my night usage high?">Night usage?</button>
+                    <button class="btn btn-sm btn-outline-secondary ai-suggest" data-text="Which devices use the most energy?">Top devices</button>
+                    <button class="btn btn-sm btn-outline-secondary ai-suggest" data-text="How can I cut 10% this week?">Cut 10%</button>
+                    <button class="btn btn-sm btn-outline-secondary ai-suggest" data-text="What is my CO2 impact?">CO₂ impact</button>
+                </div>
+            </div>
+            <div id="aiTyping" class="px-3 pb-2 text-muted" style="display:none;">
+                <i class="fas fa-ellipsis-h me-1"></i>Assistant is typing…
+            </div>
+            {% if user.is_authenticated %}
+            <div class="ai-chat-input">
+                <input id="aiChatInput" type="text" class="form-control" placeholder="Ask about your usage, costs, or savings...">
+                <button id="aiChatSend" class="btn btn-primary ms-2"><i class="fas fa-paper-plane"></i></button>
+            </div>
+            {% else %}
+            <div class="px-3 pb-3 d-grid gap-2">
+                <a href="{% url 'login' %}" class="btn btn-sm btn-outline-light"><i class="fas fa-sign-in-alt me-1"></i>Login to chat</a>
+                <a href="{% url 'register' %}" class="btn btn-sm btn-primary"><i class="fas fa-user-plus me-1"></i>Register</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-light mt-5 py-4">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-4">
+                    <h5><i class="fas fa-bolt text-warning me-2"></i>Power Waste Tracker</h5>
+                    <p class="text-muted">Smart energy management for a sustainable future.</p>
+                </div>
+                <div class="col-md-4">
+                    <h6>Quick Links</h6>
+                    <ul class="list-unstyled">
+                        <li><a href="{% url 'home' %}" class="text-light text-decoration-none">Home</a></li>
+                        <li><a href="{% url 'tips' %}" class="text-light text-decoration-none">Energy Tips</a></li>
+                        <li><a href="{% url 'stats' %}" class="text-light text-decoration-none">Statistics</a></li>
+                        <li><a href="{% url 'contact' %}" class="text-light text-decoration-none">Contact</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-4">
+                    <h6>Connect With Us</h6>
+                    <div class="d-flex gap-3">
+                        <a href="#" class="text-light"><i class="fab fa-twitter fa-lg"></i></a>
+                        <a href="#" class="text-light"><i class="fab fa-facebook fa-lg"></i></a>
+                        <a href="#" class="text-light"><i class="fab fa-linkedin fa-lg"></i></a>
+                        <a href="#" class="text-light"><i class="fab fa-github fa-lg"></i></a>
+                    </div>
+                </div>
+            </div>
+            <hr class="my-3">
+            <div class="text-center text-muted">
+                <p>&copy; 2025 Power Waste Tracker. Made with <i class="fas fa-heart text-danger"></i> for the environment.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Custom JS -->
+    <script src="{% static 'script.js' %}"></script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

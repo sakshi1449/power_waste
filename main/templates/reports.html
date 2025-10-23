@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+  <div class="col-12 d-flex justify-content-between align-items-center">
+    <h2 class="mb-0"><i class="fas fa-file-alt text-success me-2"></i>Reports</h2>
+  </div>
+  <p class="text-muted">Generate downloadable reports and view your history.</p>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white border-0">
+        <h5 class="mb-0">Generate Report</h5>
+      </div>
+      <div class="card-body">
+        <form method="post" class="needs-validation" novalidate>
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label">Report Type</label>
+            {{ form.report_type }}
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Start Date</label>
+              {{ form.start_date }}
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">End Date</label>
+              {{ form.end_date }}
+            </div>
+          </div>
+          <div class="form-check mb-2">
+            {{ form.include_charts }}
+            <label class="form-check-label ms-2">Include Charts</label>
+          </div>
+          <div class="form-check mb-3">
+            {{ form.include_recommendations }}
+            <label class="form-check-label ms-2">Include Recommendations</label>
+          </div>
+          <button type="submit" class="btn btn-success"><i class="fas fa-magic me-1"></i>Generate</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">Previous Reports</h5>
+      </div>
+      <div class="card-body">
+        {% if previous_reports %}
+          <div class="list-group">
+            {% for r in previous_reports %}
+              <div class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                  <div class="fw-semibold">{{ r.get_report_type_display }}: {{ r.start_date }} → {{ r.end_date }}</div>
+                  <small class="text-muted">Generated {{ r.generated_at|date:"M d, Y H:i" }} · {{ r.total_consumption|floatformat:1 }} kWh · ₹{{ r.total_cost|floatformat:2 }}</small>
+                </div>
+                <div class="d-flex gap-2">
+                  <a class="btn btn-sm btn-outline-success" href="{% url 'report_pdf' r.id %}"><i class="fas fa-file-pdf"></i></a>
+                  <a class="btn btn-sm btn-outline-primary" href="#" onclick="shareReport({{ r.id }})"><i class="fas fa-link"></i></a>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="text-center text-muted py-4">No reports yet.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function shareReport(id){
+  fetch(`/report/share-link/${id}/`)
+    .then(r=>r.json())
+    .then(d=>{
+      if(d.shareable_link){
+        navigator.clipboard?.writeText(d.shareable_link);
+        alert('Shareable link copied to clipboard!');
+      }
+    });
+}
+</script>
+{% endblock %}
+
+

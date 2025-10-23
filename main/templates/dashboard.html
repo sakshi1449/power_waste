@@ -1,0 +1,419 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Power Waste Tracker{% endblock %}
+
+{% block content %}
+<!-- Dashboard Header -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="mb-1">
+                    <i class="fas fa-tachometer-alt text-primary me-2"></i>
+                    Dashboard
+                </h2>
+                <p class="text-muted mb-0">Welcome back, {{ user.first_name|default:user.username }}!</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{% url 'add_consumption' %}" class="btn btn-primary">
+                    <i class="fas fa-plus me-1"></i>Add Data
+                </a>
+                <a href="{% url 'upload_csv' %}" class="btn btn-outline-primary">
+                    <i class="fas fa-upload me-1"></i>Upload CSV
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Key Metrics -->
+<div class="row mb-4">
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card border-0 shadow-sm bg-gradient-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title text-white-50">Total Consumption</h6>
+                        <h4 class="mb-0">{{ total_consumption|floatformat:1 }} kWh</h4>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-bolt fa-2x text-warning"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card border-0 shadow-sm bg-gradient-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title text-white-50">Total Cost</h6>
+                        <h4 class="mb-0">₹{{ total_cost|floatformat:2 }}</h4>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-dollar-sign fa-2x text-warning"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card border-0 shadow-sm bg-gradient-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title text-white-50">Daily Average</h6>
+                        <h4 class="mb-0">{{ avg_daily|floatformat:1 }} kWh</h4>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-chart-line fa-2x text-warning"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card border-0 shadow-sm bg-gradient-warning text-dark">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title text-dark-50">Waste Detected</h6>
+                        <h4 class="mb-0">{{ waste_detections|length }}</h4>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-exclamation-triangle fa-2x text-danger"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card border-0 shadow-sm bg-gradient-warning text-dark">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title text-dark-50">Phantom Events (30d)</h6>
+                        <h4 class="mb-0">{{ phantom_count }}</h4>
+                        <small class="text-muted">Est. cost ₹{{ phantom_cost_inr }}</small>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-ghost fa-2x text-dark"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts and Analytics -->
+<div class="row mb-4">
+    <div class="col-lg-8 mb-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-area text-primary me-2"></i>
+                    Consumption Trend (Last 30 Days)
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="consumptionChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4 mb-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0">
+                <h5 class="mb-0">
+                    <i class="fas fa-target text-success me-2"></i>
+                    Goal Progress
+                </h5>
+            </div>
+            <div class="card-body text-center">
+                {% if monthly_goal %}
+                <div class="mb-3">
+                            <div class="progress mb-2" style="height: 20px; align-items:center;">
+                        <div class="progress-bar bg-success" role="progressbar" 
+                             style="width: {{ goal_progress }}%" 
+                             aria-valuenow="{{ goal_progress }}" 
+                             aria-valuemin="0" 
+                             aria-valuemax="100">
+                            {{ goal_progress|floatformat:0 }}%
+                        </div>
+                    </div>
+                    <p class="text-muted mb-0">
+                        {{ monthly_consumption|floatformat:1 }} / {{ monthly_goal.target_consumption }} kWh
+                    </p>
+                </div>
+                <h6 class="text-success">{{ monthly_goal.get_goal_type_display }} Goal</h6>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-target fa-3x text-muted mb-3"></i>
+                    <p class="text-muted">No active goals set</p>
+                    <a href="{% url 'goals' %}" class="btn btn-outline-success btn-sm">
+                        <i class="fas fa-plus me-1"></i>Set Goal
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Waste Detection Alerts -->
+{% if waste_detections %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm border-warning">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Waste Detection Alerts
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for detection in waste_detections %}
+                    <div class="col-md-6 mb-3">
+                        <div class="alert alert-{% if detection.severity == 'critical' %}danger{% elif detection.severity == 'high' %}warning{% else %}info{% endif %} mb-0">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="alert-heading mb-1">{{ detection.waste_type }}</h6>
+                                    <p class="mb-1">{{ detection.consumption.device_type|default:"General" }} - {{ detection.waste_amount|floatformat:2 }} kWh waste</p>
+                                    <small class="text-muted">{{ detection.detected_at|date:"M d, Y H:i" }}</small>
+                                </div>
+                                <span class="badge bg-{% if detection.severity == 'critical' %}danger{% elif detection.severity == 'high' %}warning{% else %}info{% endif %}">
+                                    {{ detection.get_severity_display }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="text-center mt-3">
+                    <a href="{% url 'waste_detection' %}" class="btn btn-outline-warning">
+                        <i class="fas fa-eye me-1"></i>View All Alerts
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Active Challenges and Achievements -->
+<div class="row mb-4">
+    {% if active_challenges %}
+    <div class="col-lg-6 mb-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0">
+                <h5 class="mb-0">
+                    <i class="fas fa-trophy text-warning me-2"></i>
+                    Active Challenges
+                </h5>
+            </div>
+            <div class="card-body">
+                {% for challenge in active_challenges %}
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h6 class="mb-1">{{ challenge.title }}</h6>
+                        <small class="text-muted">{{ challenge.description|truncatechars:50 }}</small>
+                    </div>
+                    <div class="text-end">
+                        <span class="badge bg-primary">{{ challenge.reward_points }} pts</span>
+                        <br>
+                        <small class="text-muted">{{ challenge.end_date|timeuntil }} left</small>
+                    </div>
+                </div>
+                {% endfor %}
+                <div class="text-center">
+                    <a href="{% url 'challenges' %}" class="btn btn-outline-warning btn-sm">
+                        <i class="fas fa-plus me-1"></i>Join More Challenges
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    {% if user_achievements %}
+    <div class="col-lg-6 mb-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0">
+                <h5 class="mb-0">
+                    <i class="fas fa-medal text-success me-2"></i>
+                    Recent Achievements
+                </h5>
+            </div>
+            <div class="card-body">
+                {% for achievement in user_achievements %}
+                <div class="d-flex align-items-center mb-3">
+                    <div class="me-3">
+                        <span class="fs-3">{{ achievement.achievement.icon }}</span>
+                    </div>
+                    <div class="flex-grow-1">
+                        <h6 class="mb-1">{{ achievement.achievement.name }}</h6>
+                        <small class="text-muted">{{ achievement.achievement.description|truncatechars:40 }}</small>
+                    </div>
+                    <div class="text-end">
+                        <span class="badge bg-success">{{ achievement.achievement.points }} pts</span>
+                    </div>
+                </div>
+                {% endfor %}
+                <div class="text-center">
+                    <a href="{% url 'achievements' %}" class="btn btn-outline-success btn-sm">
+                        <i class="fas fa-eye me-1"></i>View All Achievements
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Quick Actions -->
+<div class="row">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0">
+                <h5 class="mb-0">
+                    <i class="fas fa-bolt text-primary me-2"></i>
+                    Quick Actions
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 col-sm-6 mb-3">
+                        <a href="{% url 'add_consumption' %}" class="btn btn-outline-primary w-100">
+                            <i class="fas fa-plus-circle fa-2x d-block mb-2"></i>
+                            Add Consumption
+                        </a>
+                    </div>
+                    <div class="col-md-3 col-sm-6 mb-3">
+                        <a href="{% url 'analytics' %}" class="btn btn-outline-info w-100">
+                            <i class="fas fa-chart-pie fa-2x d-block mb-2"></i>
+                            View Analytics
+                        </a>
+                    </div>
+                    <div class="col-md-3 col-sm-6 mb-3">
+                        <a href="{% url 'reports' %}" class="btn btn-outline-success w-100">
+                            <i class="fas fa-file-alt fa-2x d-block mb-2"></i>
+                            Generate Report
+                        </a>
+                    </div>
+                    <div class="col-md-3 col-sm-6 mb-3">
+                        <a href="{% url 'tips' %}" class="btn btn-outline-warning w-100">
+                            <i class="fas fa-lightbulb fa-2x d-block mb-2"></i>
+                            Energy Tips
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.bg-gradient-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.bg-gradient-success {
+    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+}
+
+.bg-gradient-info {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.bg-gradient-warning {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+}
+
+.card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.1) !important;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Consumption Chart
+const ctx = document.getElementById('consumptionChart').getContext('2d');
+const chartData = {{ chart_data|safe }};
+
+const consumptionChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: chartData.map(item => item.date),
+        datasets: [{
+            label: 'Consumption (kWh)',
+            data: chartData.map(item => item.consumption),
+            borderColor: '#667eea',
+            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4
+        }, {
+            label: 'Cost (₹)',
+            data: chartData.map(item => item.cost),
+            borderColor: '#f093fb',
+            backgroundColor: 'rgba(240, 147, 251, 0.1)',
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4,
+            yAxisID: 'y1'
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: {
+            intersect: false,
+            mode: 'index'
+        },
+        scales: {
+            y: {
+                type: 'linear',
+                display: true,
+                position: 'left',
+                title: {
+                    display: true,
+                    text: 'Consumption (kWh)'
+                }
+            },
+            y1: {
+                type: 'linear',
+                display: true,
+                position: 'right',
+                title: {
+                    display: true,
+            text: 'Cost (₹)'
+                },
+                grid: {
+                    drawOnChartArea: false,
+                },
+            }
+        },
+        plugins: {
+            legend: {
+                position: 'top',
+            },
+            tooltip: {
+                backgroundColor: 'rgba(0,0,0,0.8)',
+                titleColor: 'white',
+                bodyColor: 'white',
+                borderColor: '#667eea',
+                borderWidth: 1
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

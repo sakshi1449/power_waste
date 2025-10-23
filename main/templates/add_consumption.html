@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Add Consumption - Power Waste Tracker{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0">
+                <h5 class="mb-0"><i class="fas fa-plus me-2 text-primary"></i>Add Power Consumption</h5>
+            </div>
+            <div class="card-body">
+                <form id="consumptionForm" method="post" novalidate class="needs-validation">
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Consumption</label>
+                            {{ form.consumption }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Unit</label>
+                            {{ form.unit }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Device Type</label>
+                            {{ form.device_type }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Location</label>
+                            {{ form.location }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Cost per Unit</label>
+                            {{ form.cost_per_unit }}
+                        </div>
+                        <div class="col-md-6 d-flex align-items-center">
+                            <div class="form-check mt-4">
+                                {{ form.is_estimated }}
+                                <label class="form-check-label ms-2">Estimated</label>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Notes</label>
+                            {{ form.notes }}
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="p-3 bg-light rounded">
+                                <div class="text-muted">Instant Cost (₹)</div>
+                                <div id="instantCost" class="fs-5 fw-semibold">₹0.00</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3 bg-light rounded">
+                                <div class="text-muted">CO₂ (kg)</div>
+                                <div id="instantCO2" class="fs-5 fw-semibold">0.00</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3 bg-light rounded">
+                                <div class="text-muted">What-if (LED) Savings</div>
+                                <div id="instantSavings" class="fs-6"><span>₹0.00</span> &middot; <span>0.00 kg</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 d-flex gap-2">
+                        <button class="btn btn-primary" type="submit">
+                            <i class="fas fa-save me-1"></i>Save Entry
+                        </button>
+                        <a href="{% url 'consumption_list' %}" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    const form = document.getElementById('consumptionForm');
+    if (!form) return;
+    const cEl = form.querySelector('input[name="consumption"]');
+    const uEl = form.querySelector('select[name="unit"]');
+    const cpuEl = form.querySelector('input[name="cost_per_unit"]');
+    const cost = document.getElementById('instantCost');
+    const co2 = document.getElementById('instantCO2');
+    const savings = document.getElementById('instantSavings');
+
+    const recalc = () => {
+        const c = parseFloat(cEl?.value || '0');
+        const u = uEl?.value || 'kWh';
+        const cpu = parseFloat(cpuEl?.value || '0.12');
+        const url = `/api/impact/?consumption=${encodeURIComponent(c)}&unit=${encodeURIComponent(u)}&cost_per_unit=${encodeURIComponent(cpu)}&grid_factor=0.7`;
+        fetch(url)
+            .then(r => r.json())
+            .then(d => {
+                if (d.error) throw new Error(d.error);
+                cost.textContent = `$${(d.cost ?? 0).toFixed(2)}`;
+                co2.textContent = (d.co2_kg ?? 0).toFixed(2);
+                const wi = d.what_if?.swap_led || { savings_cost: 0, savings_co2_kg: 0 };
+                savings.innerHTML = `<span>$${(wi.savings_cost || 0).toFixed(2)}</span> &middot; <span>${(wi.savings_co2_kg || 0).toFixed(2)} kg</span>`;
+            })
+            .catch(() => {});
+    };
+
+    ['input','change'].forEach(evt => {
+        cEl?.addEventListener(evt, recalc);
+        uEl?.addEventListener(evt, recalc);
+        cpuEl?.addEventListener(evt, recalc);
+    });
+
+    recalc();
+})();
+</script>
+{% endblock %}
+
+

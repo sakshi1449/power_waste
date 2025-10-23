@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Eco Challenges{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+  <div class="col-12 d-flex justify-content-between align-items-center">
+    <h2 class="mb-0"><i class="fas fa-trophy text-warning me-2"></i>Eco Challenges</h2>
+  </div>
+  <p class="text-muted">Join active challenges and track your progress.</p>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white border-0">
+        <h5 class="mb-0">Active Challenges</h5>
+      </div>
+      <div class="card-body">
+        {% if active_challenges %}
+          {% for c in active_challenges %}
+            <div class="d-flex justify-content-between align-items-center border rounded p-3 mb-3">
+              <div>
+                <div class="fw-semibold">{{ c.title }}</div>
+                <small class="text-muted">{{ c.description }}</small><br>
+                <small class="text-muted">Target: {{ c.target_value }} {{ c.unit }} · Ends {{ c.end_date|date:"M d, Y" }}</small>
+              </div>
+              <form method="post" class="m-0">
+                {% csrf_token %}
+                <input type="hidden" name="challenge_id" value="{{ c.id }}" />
+                <button class="btn btn-outline-primary btn-sm" type="submit"><i class="fas fa-flag-checkered me-1"></i>Join</button>
+              </form>
+            </div>
+          {% endfor %}
+        {% else %}
+          <div class="text-center text-muted py-4">No active challenges right now.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white border-0">
+        <h5 class="mb-0">Your Progress</h5>
+      </div>
+      <div class="card-body">
+        {% if user_participations %}
+          <div class="list-group">
+            {% for p in user_participations %}
+              <div class="list-group-item">
+                <div class="d-flex justify-content-between">
+                  <div class="fw-semibold">{{ p.challenge.title }}</div>
+                  <span class="badge bg-primary">{{ p.progress|floatformat:1 }} {{ p.challenge.unit }}</span>
+                </div>
+                <div class="progress mt-2" style="height: 8px;">
+                  {% with pct=p.progress|divisibleby:p.challenge.target_value %}
+                  <div class="progress-bar" role="progressbar" style="width: {{ p.progress|floatformat:0 }}%"></div>
+                  {% endwith %}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="text-center text-muted py-4">Join a challenge to see progress here.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mt-3">
+      <div class="card-header bg-white border-0">
+        <h5 class="mb-0">Leaderboards</h5>
+      </div>
+      <div class="card-body">
+        {% if leaderboards %}
+          {% for cid, participants in leaderboards.items %}
+            <div class="mb-3">
+              <div class="fw-semibold mb-2">Challenge #{{ cid }}</div>
+              <ol class="mb-0">
+                {% for part in participants %}
+                  <li>{{ part.user.username }} – {{ part.progress|floatformat:1 }} {{ part.challenge.unit }}</li>
+                {% endfor %}
+              </ol>
+            </div>
+          {% endfor %}
+        {% else %}
+          <div class="text-center text-muted py-2">No participants yet.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+
